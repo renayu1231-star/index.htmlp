@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kota Balap 3D - Kota Ramai</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #111;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
+
+        #menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.92);
+            padding: 25px;
+            border-radius: 14px;
+            border: 2px solid #f1c40f;
+            text-align: center;
+            z-index: 20;
+            width: 90%;
+            max-width: 440px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+
+        #menu h1 {
+            margin: 0 0 15px 0;
+            color: #f1c40f;
+            font-size: 22px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .setup-row {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .setup-box {
+            flex: 1;
+            background: rgba(255,255,255,0.08);
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .setup-box h3 {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+        }
+
+        select, button {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: none;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+
+        select { background: #ecf0f1; color: #2c3e50; }
+
+        #startBtn {
+            background: #2ecc71;
+            color: white;
+            font-size: 16px;
+            padding: 12px;
+            margin-top: 12px;
+            transition: 0.2s;
+        }
+
+        #startBtn:hover { background: #27ae60; }
+
+        #hud {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .badge {
+            background: rgba(0,0,0,0.65);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            border: 1px solid rgba(255,255,255,0.2);
+            backdrop-filter: blur(4px);
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            background: rgba(0,0,0,0.65);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 20px;
+            padding: 3px 6px;
+            gap: 6px;
+            font-size: 13px;
+            backdrop-filter: blur(4px);
+        }
+
+        .speed-btn {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            margin: 0;
+            border-radius: 50%;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #speedDown { background: #e74c3c; }
+        #speedUp { background: #2ecc71; }
+        #speedDown:active, #speedUp:active { transform: scale(0.9); }
+
+        #menuBtn {
+            width: auto;
+            padding: 7px 14px;
+            margin: 0;
+            background: #e67e22;
+            color: white;
+            font-size: 13px;
+            border-radius: 20px;
+        }
+
+        #mobile-controls {
+            display: none;
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .touch-group {
+            display: flex;
+            gap: 14px;
+            pointer-events: auto;
+        }
+
+        .touch-btn {
+            width: 65px;
+            height: 65px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            color: white;
+            font-size: 22px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .touch-btn:active, .touch-btn.active {
+            background: rgba(241, 196, 15, 0.7);
+            border-color: #f1c40f;
+            transform: scale(0.92);
+        }
+
+        .btn-gas { background: rgba(46, 204, 113, 0.45); border-color: #2ecc71; }
+        .btn-rem { background: rgba(231, 76, 60, 0.45); border-color: #e74c3c; }
+
+        @media (max-width: 820px) {
+            #mobile-controls.show { display: flex; }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <div id="hud">
+        <div class="hud-group">
+            <div class="badge" id="speedInfo">Speed: 0 km/h</div>
+            <div class="speed-control">
+                <button class="speed-btn" id="speedDown" title="Kurangi Speed (-)">−</button>
+                <span id="speedLevelText">Max: 100%</span>
+                <button class="speed-btn" id="speedUp" title="Naikkan Speed (+)">+</button>
+            </div>
+        </div>
+        <div class="hud-group">
+            <button id="menuBtn" onclick="showMenu()">⚙️ Menu</button>
+        </div>
+    </div>
+
+    <div id="menu">
+        <h1>🏙️ Kota Balap 3D</h1>
+        
+        <select id="modeSelect">
+            <option value="1">1 Pemain (Layar Penuh - HP & PC)</option>
+            <option value="2">2 Pemain (Layar Belah - Keyboard PC)</option>
+        </select>
+
+        <div class="setup-row">
+            <div class="setup-box">
+                <h3 style="color: #e74c3c;">P1 (Merah)</h3>
+                <select id="p1Vehicle">
+                    <option value="motor">🏍️ Motor 3D</option>
+                    <option value="mobil">🚗 Mobil 3D</option>
+                </select>
+                <div style="font-size:11px; color:#ccc; margin-top:5px;">WASD / Sentuh</div>
+            </div>
+
+            <div class="setup-box" id="p2Box" style="display: none;">
+                <h3 style="color: #3498db;">P2 (Biru)</h3>
+                <select id="p2Vehicle">
+                    <option value="mobil">🚗 Mobil 3D</option>
+                    <option value="motor">🏍️ Motor 3D</option>
+                </select>
+                <div style="font-size:11px; color:#ccc; margin-top:5px;">Panah (↑↓←→)</div>
+            </div>
+        </div>
+
+        <button id="startBtn">MULAI BERMAIN</button>
+    </div>
+
+    <div id="mobile-controls">
+        <div class="touch-group">
+            <div class="touch-btn" id="btnLeft">⬅️</div>
+            <div class="touch-btn" id="btnRight">➡️</div>
+        </div>
+        <div class="touch-group">
+            <div class="touch-btn btn-rem" id="btnDown">S</div>
+            <div class="touch-btn btn-gas" id="btnUp">GAS</div>
+        </div>
+    </div>
+
+    <script>
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87ceeb);
+        scene.fog = new THREE.Fog(0x87ceeb, 40, 180);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+        dirLight.position.set(60, 100, 40);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        const d = 120;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        scene.add(dirLight);
+
+        let speedMultiplier = 1.0;
+
+        function updateSpeedMultiplier(change) {
+            speedMultiplier = Math.round((speedMultiplier + change) * 10) / 10;
+            if (speedMultiplier < 0.4) speedMultiplier = 0.4;
+            if (speedMultiplier > 2.0) speedMultiplier = 2.0;
+            document.getElementById('speedLevelText').innerText = `Max: ${Math.round(speedMultiplier * 100)}%`;
+        }
+
+        document.getElementById('speedDown').addEventListener('click', () => updateSpeedMultiplier(-0.2));
+        document.getElementById('speedUp').addEventListener('click', () => updateSpeedMultiplier(0.2));
+
+        const colliders = [];
+
+        function createCity() {
+            const ground = new THREE.Mesh(
+                new THREE.PlaneGeometry(300, 300),
+                new THREE.MeshStandardMaterial({ color: 0x34495e })
+            );
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            for (let i = -120; i <= 120; i += 40) {
+                for (let j = -140; j <= 140; j += 10) {
+                    const vLine = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 5), lineMat);
+                    vLine.rotation.x = -Math.PI / 2;
+                    vLine.position.set(i, 0.02, j);
+                    scene.add(vLine);
+
+                    const hLine = new THREE.Mesh(new THREE.PlaneGeometry(5, 0.6), lineMat);
+                    hLine.rotation.x = -Math.PI / 2;
+                    hLine.position.set(j, 0.02, i);
+                    scene.add(hLine);
+                }
+            }
+
+            const buildingColors = [0x95a5a6, 0x7f8c8d, 0x2c3e50, 0xd35400, 0x2980b9, 0x8e44ad, 0x27ae60];
+            for (let bx = -100; bx <= 100; bx += 40) {
+                for (let bz = -100; bz <= 100; bz += 40) {
+                    if (bx === -20 && bz === -20) continue;
+                    if (bx === 20 && bz === -20) continue;
+
+                    const w = 18 + Math.random() * 6;
+                    const d = 18 + Math.random() * 6;
+                    const h = 12 + Math.random() * 45;
+
+                    const sidewalk = new THREE.Mesh(
+                        new THREE.BoxGeometry(w + 4, 0.4, d + 4),
+                        new THREE.MeshStandardMaterial({ color: 0xbdc3c7 })
+                    );
+                    sidewalk.position.set(bx, 0.2, bz);
+                    sidewalk.receiveShadow = true;
+                    scene.add(sidewalk);
+
+                    const color = buildingColors[Math.floor(Math.random() * buildingColors.length)];
+                    const bldg = new THREE.Mesh(
+                        new THREE.BoxGeometry(w, h, d),
+                        new THREE.MeshStandardMaterial({ color: color })
+                    );
+                    bldg.position.set(bx, h / 2, bz);
+                    bldg.castShadow = true;
+                    bldg.receiveShadow = true;
+                    scene.add(bldg);
+
+                    colliders.push({
+                        minX: bx - w / 2 - 1.5,
+                        maxX: bx + w / 2 + 1.5,
+                        minZ: bz - d / 2 - 1.5,
+                        maxZ: bz + d / 2 + 1.5
+                    });
+                }
+            }
+        }
+        createCity();
+
+        const pedestrians = [];
+        const shirtColors = [0xe74c3c, 0x3498db, 0xf1c40f, 0x2ecc71, 0x9b59b6, 0xe67e22, 0xecf0f1, 0x1abc9c, 0xff6b81];
+
+        class Pedestrian {
+            constructor(axis, fixedCoord, minBound, maxBound, startPos, dir) {
+                this.group = new THREE.Group();
+
+                const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd2a6 });
+                const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColors[Math.floor(Math.random() * shirtColors.length)] });
+                const pantsMat = new THREE.MeshStandardMaterial({ color: 0x2c3e50 });
+
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), skinMat);
+                head.position.y = 1.65;
+                head.castShadow = true;
+
+                const torso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.3), shirtMat);
+                torso.position.y = 1.1;
+                torso.castShadow = true;
+
+                this.leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.7, 0.22), pantsMat);
+                this.leftLeg.position.set(-0.14, 0.4, 0);
+                this.rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.7, 0.22), pantsMat);
+                this.rightLeg.position.set(0.14, 0.4, 0);
+
+                this.leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.55, 0.18), shirtMat);
+                this.leftArm.position.set(-0.38, 1.1, 0);
+                this.rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.55, 0.18), shirtMat);
+                this.rightArm.position.set(0.38, 1.1, 0);
+
+                this.group.add(head, torso, this.leftLeg, this.rightLeg, this.leftArm, this.rightArm);
+
+                this.axis = axis;
+                this.fixedCoord = fixedCoord;
+                this.minBound = minBound;
+                this.maxBound = maxBound;
+                this.pos = startPos;
+                this.dir = dir;
+                this.walkSpeed = 0.045 + Math.random() * 0.05;
+                this.animPhase = Math.random() * Math.PI * 2;
+
+                if (axis === 'x') {
+                    this.group.position.set(startPos, 0, fixedCoord);
+                } else {
+                    this.group.position.set(fixedCoord, 0, startPos);
+                }
+                scene.add(this.group);
+            }
+
+            update() {
+                this.pos += this.walkSpeed * this.dir;
+
+                if (this.pos > this.maxBound) this.dir = -1;
+                if (this.pos < this.minBound) this.dir = 1;
+
+                if (this.axis === 'x') {
+                    this.group.position.x = this.pos;
+                    this.group.rotation.y = this.dir === 1 ? Math.PI / 2 : -Math.PI / 2;
+                } else {
+                    this.group.position.z = this.pos;
+                    this.group.rotation.y = this.dir === 1 ? 0 : Math.PI;
+                }
+
+                this.animPhase += this.walkSpeed * 2.5;
+                const swing = Math.sin(this.animPhase) * 0.55;
+                this.leftLeg.rotation.x = swing;
+                this.rightLeg.rotation.x = -swing;
+                this.leftArm.rotation.x = -swing;
+                this.rightArm.rotation.x = swing;
+            }
+        }
+
+        function spawnPedestrians() {
+            const laneCoords = [-112, -108, -88, -72, -68, -52, -48, -32, -28, -8, 8, 12, 28, 32, 48, 52, 68, 72, 88, 108, 112];
+            const totalPedestrians = 60;
+            for (let i = 0; i < totalPedestrians; i++) {
+                const axis = Math.random() > 0.5 ? 'x' : 'z';
+                const lane = laneCoords[Math.floor(Math.random() * laneCoords.length)];
+                const start = -115 + Math.random() * 230;
+                const dir = Math.random() > 0.5 ? 1 : -1;
+                pedestrians.push(new Pedestrian(axis, lane, -120, 120, start, dir));
+            }
+        }
+        spawnPedestrians();
+
+        function createVehicleMesh(type, colorHex) {
+            const group = new THREE.Group();
+            const matBody = new THREE.MeshStandardMaterial({ color: colorHex });
+            const matWheel = new THREE.MeshStandardMaterial({ color: 0x111111 });
+            const matLight = new THREE.MeshBasicMaterial({ color: 0xf1c40f });
+
+            if (type === 'mobil') {
+                const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.9, 4.4), matBody);
+                body.position.y = 0.7;
+                body.castShadow = true;
+                group.add(body);
+
+                const cabin = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.9, 0.8, 2.2),
+                    new THREE.MeshStandardMaterial({ color: 0xecf0f1 })
+                );
+                cabin.position.set(0, 1.5, -0.2);
+                cabin.castShadow = true;
+                group.add(cabin);
+
+                const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.4, 12);
+                wheelGeo.rotateZ(Math.PI / 2);
+                [[-1.1, 0.45, 1.3], [1.1, 0.45, 1.3], [-1.1, 0.45, -1.3], [1.1, 0.45, -1.3]].forEach(pos => {
+                    const w = new THREE.Mesh(wheelGeo, matWheel);
+                    w.position.set(...pos);
+                    group.add(w);
+                });
+
+                const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.1), matLight);
+                l1.position.set(-0.7, 0.75, -2.22);
+                const l2 = l1.clone();
+                l2.position.x = 0.7;
+                group.add(l1, l2);
+            } else {
+                const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.8, 2.6), matBody);
+                body.position.y = 0.7;
+                body.castShadow = true;
+                group.add(body);
+
+                const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.25, 12);
+                wheelGeo.rotateZ(Math.PI / 2);
+                const wFront = new THREE.Mesh(wheelGeo, matWheel);
+                wFront.position.set(0, 0.45, -1.1);
+                const wBack = wFront.clone();
+                wBack.position.z = 1.1;
+                group.add(wFront, wBack);
+
+                const handle = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.4, 0.12, 0.12),
+                    new THREE.MeshStandardMaterial({ color: 0xbdc3c7 })
+                );
+                handle.position.set(0, 1.25, -0.8);
+                group.add(handle);
+
+                const riderBody = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.85, 0.5), new THREE.MeshStandardMaterial({ color: 0x2c3e50 }));
+                riderBody.position.set(0, 1.4, 0.1);
+                const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), matLight);
+                helmet.position.set(0, 2.05, 0.05);
+                group.add(riderBody, helmet);
+            }
+            return group;
+        }
+
+        class Player {
+            constructor(x, z, color, type, controls) {
+                this.mesh = createVehicleMesh(type, color);
+                this.mesh.position.set(x, 0, z);
+                scene.add(this.mesh);
+
+                this.camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 300);
+                this.controls = controls;
+                this.speed = 0;
+                this.angle = 0;
+
+                this.baseMaxSpeed = type === 'motor' ? 1.15 : 0.85;
+                this.baseAccel = type === 'motor' ? 0.035 : 0.022;
+                this.turnSpeed = type === 'motor' ? 0.055 : 0.038;
+            }
+
+            update() {
+                const currentMaxSpeed = this.baseMaxSpeed * speedMultiplier;
+                const currentAccel = this.baseAccel * speedMultiplier;
+
+                if (keys[this.controls.up]) this.speed += currentAccel;
+                else if (keys[this.controls.down]) this.speed -= currentAccel;
+                else this.speed *= 0.96;
+
+                if (this.speed > currentMaxSpeed) this.speed = currentMaxSpeed;
+                if (this.speed < -currentMaxSpeed / 2) this.speed = -currentMaxSpeed / 2;
+
+                if (Math.abs(this.speed) > 0.02) {
+                    const dir = this.speed > 0 ? 1 : -1;
+                    if (keys[this.controls.left]) this.angle += this.turnSpeed * dir;
+                    if (keys[this.controls.right]) this.angle -= this.turnSpeed * dir;
+                }
+
+                const prevX = this.mesh.position.x;
+                const prevZ = this.mesh.position.z;
+
+                this.mesh.rotation.y = this.angle;
+                this.mesh.position.x -= Math.sin(this.angle) * this.speed;
+                this.mesh.position.z -= Math.cos(this.angle) * this.speed;
+
+                if (Math.abs(this.mesh.position.x) > 140 || Math.abs(this.mesh.position.z) > 140) {
+                    this.mesh.position.x = prevX;
+                    this.mesh.position.z = prevZ;
+                    this.speed *= -0.4;
+                }
+
+                for (let c of colliders) {
+                    if (this.mesh.position.x > c.minX && this.mesh.position.x < c.maxX &&
+                        this.mesh.position.z > c.minZ && this.mesh.position.z < c.maxZ) {
+                        this.mesh.position.x = prevX;
+                        this.mesh.position.z = prevZ;
+                        this.speed *= -0.5;
+                    }
+                }
+
+                const camOffset = new THREE.Vector3(0, 6.5, 13);
+                camOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), this.angle);
+                this.camera.position.copy(this.mesh.position).add(camOffset);
+                this.camera.lookAt(this.mesh.position.x, this.mesh.position.y + 1.5, this.mesh.position.z);
+            }
+        }
+
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            keys[key] = true;
+            if(['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) e.preventDefault();
+            if (e.key === '-' || e.key === '_') updateSpeedMultiplier(-0.2);
+            if (e.key === '=' || e.key === '+') updateSpeedMultiplier(0.2);
+        });
+        window.addEventListener('keyup', (e) => keys[e.key.toLowerCase()] = false);
+
+        function bindTouch(id, key) {
+            const btn = document.getElementById(id);
+            const on = (e) => { e.preventDefault(); keys[key] = true; btn.classList.add('active'); };
+            const off = (e) => { e.preventDefault(); keys[key] = false; btn.classList.remove('active'); };
+            btn.addEventListener('touchstart', on, { passive: false });
+            btn.addEventListener('touchend', off, { passive: false });
+            btn.addEventListener('mousedown', on);
+            btn.addEventListener('mouseup', off);
+            btn.addEventListener('mouseleave', off);
+        }
+        bindTouch('btnLeft', 'a');
+        bindTouch('btnRight', 'd');
+        bindTouch('btnUp', 'w');
+        bindTouch('btnDown', 's');
+
+        let players = [];
+        let gameRunning = false;
+        const menu = document.getElementById('menu');
+        const modeSelect = document.getElementById('modeSelect');
+        const p2Box = document.getElementById('p2Box');
+        const hud = document.getElementById('hud');
+        const mobileControls = document.getElementById('mobile-controls');
+
+        modeSelect.addEventListener('change', () => {
+            p2Box.style.display = modeSelect.value === '2' ? 'block' : 'none';
+        });
+
+        document.getElementById('startBtn').addEventListener('click', () => {
+            players.forEach(p => scene.remove(p.mesh));
+            players = [];
+
+            const mode = modeSelect.value;
+            const p1Type = document.getElementById('p1Vehicle').value;
+            const p2Type = document.getElementById('p2Vehicle').value;
+
+            players.push(new Player(-3, 0, 0xe74c3c, p1Type, { up: 'w', down: 's', left: 'a', right: 'd' }));
+            if (mode === '2') {
+                players.push(new Player(3, 0, 0x3498db, p2Type, { up: 'arrowup', down: 'arrowdown', left: 'arrowleft', right: 'arrowright' }));
+            }
+
+            menu.style.display = 'none';
+            hud.style.display = 'flex';
+            if (mode === '1') mobileControls.classList.add('show');
+            else mobileControls.classList.remove('show');
+
+            gameRunning = true;
+        });
+
+        function showMenu() {
+            gameRunning = false;
+            menu.style.display = 'block';
+            hud.style.display = 'none';
+            mobileControls.classList.remove('show');
+        }
+
+        window.addEventListener('resize', () => {
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const previewCam = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
+        let previewAngle = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            for (let ped of pedestrians) ped.update();
+
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+
+            if (!gameRunning) {
+                previewAngle += 0.003;
+                previewCam.position.set(Math.sin(previewAngle) * 65, 35, Math.cos(previewAngle) * 65);
+                previewCam.lookAt(0, 0, 0);
+                renderer.setScissorTest(false);
+                renderer.setViewport(0, 0, w, h);
+                previewCam.aspect = w / h;
+                previewCam.updateProjectionMatrix();
+                renderer.render(scene, previewCam);
+                return;
+            }
+
+            document.getElementById('speedInfo').innerText = `Speed: ${Math.abs(Math.round(players[0].speed * 110))} km/h`;
+
+            if (players.length === 1) {
+                players[0].update();
+                renderer.setScissorTest(false);
+                renderer.setViewport(0, 0, w, h);
+                players[0].camera.aspect = w / h;
+                players[0].camera.updateProjectionMatrix();
+                renderer.render(scene, players[0].camera);
+            } else {
+                players[0].update();
+                players[1].update();
+                renderer.setScissorTest(true);
+
+                renderer.setViewport(0, 0, w / 2, h);
+                renderer.setScissor(0, 0, w / 2, h);
+                players[0].camera.aspect = (w / 2) / h;
+                players[0].camera.updateProjectionMatrix();
+                renderer.render(scene, players[0].camera);
+
+                renderer.setViewport(w / 2, 0, w / 2, h);
+                renderer.setScissor(w / 2, 0, w / 2, h);
+                players[1].camera.aspect = (w / 2) / h;
+                players[1].camera.updateProjectionMatrix();
+                renderer.render(scene, players[1].camera);
+            }
+        }
+        animate();
+    </script>
+</body>
+</html>
